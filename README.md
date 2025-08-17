@@ -1,101 +1,41 @@
-# Metalizer Backend
+# Metalizer  
+Metalizer is a web application that allows users to explore and discover new metal music genres. Select a genre and get a random song to expand your metal horizons.  
 
-A backend server for the Metalizer project - a metal music discovery application.
+Live link: none yet 
 
-## Project Status
-🚧 **In Development** - Basic API structure with MongoDB integration.
+## Up & running   
+Follow these steps to run the project locally:  
 
-## Features
-- ✅ Express.js server with CORS support
-- ✅ MongoDB integration with Mongoose
-- ✅ Genre management API (CRUD operations)
-- ✅ Song discovery API
-- ✅ Database seeding script
-- 🚧 Spotify integration (planned)
-- 🚧 User authentication (planned)
+### Backend:  
+1. Navigate to the backend directory:  
+   ```Terminal
+   cd web2-course-project-back-end-JordLuppens
 
-## Prerequisites
-- Node.js (v14 or higher)
-- MongoDB (local or cloud instance)
+2. Install dependencies:  
+   ```Terminal
+   npm install
+   npm run seed
 
-## Setup Instructions
+3. Start the server:  
+   ```Terminal
+   npm run dev
 
-### 1. Clone and Install
-```bash
-git clone <repository-url>
-cd web2-course-project-back-end-JordLuppens
-npm install
-```
+   ### Frontend:  
+1. Navigate to the frontend directory:  
+   ```Terminal
+   cd web2-course-project-front-end-JordLuppens
 
-### 2. Environment Configuration
-Create a `.env` file in the root directory:
-```env
-MONGODB_URI=mongodb://localhost:27017/metalizer
-PORT=5000
-```
+2. Install dependencies:  
+   ```Terminal
+   npm install
 
-### 3. Database Setup
-```bash
-# Start MongoDB (if running locally)
-# Then seed the database with initial genres
-npm run seed
-```
+3. Start the server:  
+   ```Terminal
+   npx webpack serve
 
-### 4. Start the Server
-```bash
-# Development mode with auto-restart
-npm run dev
+4. Open the app:  
+   http://localhost:3000
 
-# Production mode
-npm start
-```
-
-## API Endpoints
-
-### Health Check
-- `GET /health` - Server status
-
-### Genres
-- `GET /api/genres` - List all genres
-- `GET /api/genres/:id` - Get specific genre
-- `POST /api/genres` - Create new genre
-
-### Songs
-- `GET /api/random-song?genre=<name>` - Get random song by genre
-
-## Database Models
-
-### Genre
-- `name` (String, required, unique)
-- `description` (String, required)
-- `createdAt` (Date, auto-generated)
-
-### Song
-- `title` (String, required)
-- `artist` (String, required)
-- `genre` (ObjectId, ref to Genre)
-- `createdAt` (Date, auto-generated)
-
-## Development
-
-### Scripts
-- `npm run dev` - Start development server with nodemon
-- `npm run seed` - Seed database with initial data
-- `npm start` - Start production server
-
-### Project Structure
-```
-├── config/          # Database configuration
-├── controllers/     # Business logic
-├── models/          # Database schemas
-├── routes/          # API endpoints
-├── scripts/         # Database seeding
-├── server.js        # Main server file
-└── package.json     # Dependencies and scripts
-```
-
-## Next Steps
-- Integrate Spotify Web API
-- Add user authentication
-- Implement advanced search algorithms
-- Add song caching system 
+## Sources 
+https://developer.spotify.com/documentation/web-api Spotify Web API Documentation used in the backend for fetching song data in server.js
+https://legacy.reactjs.org/docs/getting-started.html React Documentation used for building the frontend components

@@ -1,6 +1,6 @@
 {
   "name": "metalizer-backend",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "Backend server for the Metalizer project",
   "main": "server.js",
   "scripts": {
@@ -8,16 +8,20 @@
     "dev": "nodemon server.js",
     "seed": "node scripts/seedGenres.js"
   },
-  "keywords": ["metal", "music", "discovery", "api"],
+  "keywords": [],
   "author": "Jord",
   "license": "ISC",
   "dependencies": {
-    "express": "^4.21.2",
+    "axios": "^1.7.9",
+    "bcryptjs": "^3.0.2",
     "cors": "^2.8.5",
-    "mongoose": "^8.17.1",
-    "dotenv": "^16.6.1"
+    "dotenv": "^16.6.1",
+    "express": "^4.21.2",
+    "jsonwebtoken": "^9.0.2",
+    "mongoose": "^8.17.1"
   },
   "devDependencies": {
-    "nodemon": "^3.0.1"
+    "nodemon": "^3.0.1",
+    "webpack-cli": "^6.0.1"
   }
 }

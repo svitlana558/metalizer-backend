@@ -14,10 +14,24 @@ const songSchema = new mongoose.Schema({
         ref: 'Genre',
         required: true
     },
-    createdAt: {
+    spotifyId: {
+        type: String,
+        required: true,
+        unique: true
+    },
+    previewUrl: String,
+    albumCover: String,
+    playCount: {
+        type: Number,
+        default: 0
+    },
+    lastPlayed: {
         type: Date,
         default: Date.now
     }
 });
+
+// Add index for better query performance
+songSchema.index({ genre: 1, playCount: -1 });
 
 module.exports = mongoose.model('Song', songSchema); 

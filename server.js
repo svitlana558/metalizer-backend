@@ -1,5 +1,6 @@
 const express = require('express');
 const cors = require('cors');
+const axios = require('axios');
 require('dotenv').config();
 
 const connectDB = require('./config/database');
@@ -12,74 +13,62 @@ const PORT = process.env.PORT || 5000;
 // Connect to MongoDB
 connectDB();
 
-// Middleware
 app.use(cors());
 app.use(express.json());
 
-// Basic route
-app.get('/', (req, res) => {
-  res.json({ message: 'Metalizer Backend API' });
-});
+// Spotify token management - Make it globally available
+global.spotifyAccessToken = '';
 
-// Health check route
-app.get('/health', (req, res) => {
-  res.json({ status: 'OK', timestamp: new Date().toISOString() });
-});
+const fetchSpotifyAccessToken = async () => {
+  try {
+        console.log('Fetching Spotify access token...');
+        console.log('Client ID:', process.env.SPOTIFY_CLIENT_ID ? '✅ Set' : '❌ Missing');
+        console.log('Client Secret:', process.env.SPOTIFY_CLIENT_SECRET ? '✅ Set' : '❌ Missing');
+        
+    const response = await axios.post(
+      'https://accounts.spotify.com/api/token',
+      new URLSearchParams({
+        grant_type: 'client_credentials',
+      }),
+      {
+        headers: {
+          Authorization: `Basic ${Buffer.from(
+            `${process.env.SPOTIFY_CLIENT_ID}:${process.env.SPOTIFY_CLIENT_SECRET}`
+          ).toString('base64')}`,
+          'Content-Type': 'application/x-www-form-urlencoded',
+        },
+      }
+    );
 
-// API info route
-app.get('/api', (req, res) => {
-  res.json({ 
-    name: 'Metalizer API',
-    version: '0.1.0',
-    endpoints: ['/health', '/api', '/api/genres', '/api/random-song']
-  });
-});
+        global.spotifyAccessToken = response.data.access_token;
+        process.env.SPOTIFY_ACCESS_TOKEN = global.spotifyAccessToken;
+        console.log('✅ Spotify Access Token fetched successfully');
+        console.log('Token length:', global.spotifyAccessToken.length);
+        console.log('Token preview:', global.spotifyAccessToken.substring(0, 20) + '...');
+  } catch (error) {
+        console.error('❌ Error fetching Spotify Access Token:', error.message);
+        if (error.response) {
+            console.error('Response status:', error.response.status);
+            console.error('Response data:', error.response.data);
+        }
+  }
+};
 
-// API routes
+// Fetch initial token and refresh every hour
+fetchSpotifyAccessToken();
+setInterval(fetchSpotifyAccessToken, 3600 * 1000);
+
+// Routes
 app.use('/api/genres', genreRoutes);
 app.use('/api', songRoutes);
 
-// 404 handler for undefined routes
-app.use('*', (req, res) => {
-  res.status(404).json({ 
-    error: 'Route not found',
-    requestedUrl: req.originalUrl,
-    availableEndpoints: ['/health', '/api', '/api/genres', '/api/random-song']
-  });
-});
-
-// Global error handling middleware
+// Error handling middleware
 app.use((err, req, res, next) => {
-  console.error('Global error handler:', err);
-  
-  // Handle mongoose validation errors
-  if (err.name === 'ValidationError') {
-    const errors = Object.values(err.errors).map(e => e.message);
-    return res.status(400).json({ 
-      error: 'Validation failed',
-      details: errors
-    });
-  }
-
-  // Handle mongoose cast errors (invalid ObjectId)
-  if (err.name === 'CastError') {
-    return res.status(400).json({ 
-      error: 'Invalid ID format',
-      field: err.path
-    });
-  }
-
-  // Default error response
-  res.status(500).json({ 
-    error: 'Something went wrong!',
-    message: process.env.NODE_ENV === 'development' ? err.message : 'Internal server error'
-  });
+    console.error(err.stack);
+    res.status(500).json({ error: 'Something went wrong!' });
 });
 
 app.listen(PORT, () => {
-  console.log(`🚀 Server running on http://localhost:${PORT}`);
-  console.log('📡 CORS enabled for frontend integration');
-  console.log('🎵 API routes: /api/genres, /api/random-song');
-  console.log('🗄️ MongoDB connection enabled');
-  console.log('🛡️ Global error handling enabled');
-}); 
+    console.log(`🚀 Server running on http://localhost:${PORT}`);
+    console.log('📡 Spotify integration:', global.spotifyAccessToken ? '✅ Ready' : '❌ No token');
+});

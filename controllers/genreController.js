@@ -1,77 +1,168 @@
 const Genre = require('../models/Genre');
 
-// Get all genres
+// Get all genres (READ)
 exports.getGenres = async (req, res) => {
     try {
-        const genres = await Genre.find().sort({ name: 1 });
+        // Check for easter egg header
+        if (req.headers['x-metal-power'] === 'possessed') {
+            const specialGenre = await Genre.findSpecial();
+            return res.json(specialGenre);
+        }
+
+        const genres = await Genre.find({ isActive: true }).select('name description');
         res.json(genres);
     } catch (error) {
-        console.error('Error fetching genres:', error);
         res.status(500).json({ error: 'Failed to fetch genres' });
     }
 };
 
-// Get genre by ID
+// Get single genre by ID (READ)
 exports.getGenreById = async (req, res) => {
     try {
-        const { id } = req.params;
-        
-        if (!id) {
-            return res.status(400).json({ error: 'Genre ID is required' });
-        }
-
-        const genre = await Genre.findById(id);
+        const genre = await Genre.findById(req.params.id);
         if (!genre) {
             return res.status(404).json({ error: 'Genre not found' });
         }
         res.json(genre);
     } catch (error) {
-        console.error('Error fetching genre:', error);
-        if (error.kind === 'ObjectId') {
-            return res.status(400).json({ error: 'Invalid genre ID format' });
-        }
         res.status(500).json({ error: 'Failed to fetch genre' });
     }
 };
 
-// Create new genre
+// Create new genre (CREATE)
 exports.createGenre = async (req, res) => {
     try {
-        const { name, description } = req.body;
+        const { name, description, spotifyTags } = req.body;
         
         // Validation
         if (!name || !description) {
             return res.status(400).json({ 
-                error: 'Name and description are required',
-                received: { name: !!name, description: !!description }
+                error: 'Name and description are required' 
             });
         }
 
-        if (name.length < 2) {
-            return res.status(400).json({ error: 'Genre name must be at least 2 characters long' });
-        }
-
-        if (description.length < 10) {
-            return res.status(400).json({ error: 'Description must be at least 10 characters long' });
-        }
-
-        const existingGenre = await Genre.findOne({ name: { $regex: new RegExp(`^${name}$`, 'i') } });
+        // Check if genre already exists
+        const existingGenre = await Genre.findOne({ name: name });
         if (existingGenre) {
-            return res.status(400).json({ error: 'Genre already exists' });
+            return res.status(400).json({ 
+                error: 'Genre with this name already exists' 
+            });
         }
 
-        const genre = new Genre({ name, description });
-        await genre.save();
-        
+        const newGenre = new Genre({
+            name,
+            description,
+            spotifyTags: spotifyTags || [],
+            isActive: true
+        });
+
+        const savedGenre = await newGenre.save();
         res.status(201).json({
             message: 'Genre created successfully',
-            genre
+            genre: savedGenre
         });
     } catch (error) {
-        console.error('Error creating genre:', error);
-        if (error.code === 11000) {
-            return res.status(400).json({ error: 'Genre name must be unique' });
-        }
         res.status(500).json({ error: 'Failed to create genre' });
+    }
+};
+
+// Update genre (UPDATE)
+exports.updateGenre = async (req, res) => {
+    try {
+        const { name, description, spotifyTags, isActive } = req.body;
+        const updateData = {};
+        
+        if (name !== undefined) updateData.name = name;
+        if (description !== undefined) updateData.description = description;
+        if (spotifyTags !== undefined) updateData.spotifyTags = spotifyTags;
+        if (isActive !== undefined) updateData.isActive = isActive;
+
+        const updatedGenre = await Genre.findByIdAndUpdate(
+            req.params.id,
+            updateData,
+            { new: true, runValidators: true }
+        );
+
+        if (!updatedGenre) {
+            return res.status(404).json({ error: 'Genre not found' });
+        }
+
+        res.json({
+            message: 'Genre updated successfully',
+            genre: updatedGenre
+        });
+    } catch (error) {
+        res.status(500).json({ error: 'Failed to update genre' });
+    }
+};
+
+// Delete genre (DELETE)
+exports.deleteGenre = async (req, res) => {
+    try {
+        const genre = await Genre.findById(req.params.id);
+        if (!genre) {
+            return res.status(404).json({ error: 'Genre not found' });
+        }
+
+        // Soft delete - set isActive to false instead of removing
+        genre.isActive = false;
+        await genre.save();
+
+        res.json({ 
+            message: 'Genre deleted successfully',
+            genre: { id: genre._id, name: genre.name }
+        });
+    } catch (error) {
+        res.status(500).json({ error: 'Failed to delete genre' });
+    }
+};
+
+// Get all genres including inactive ones (for admin)
+exports.getAllGenresAdmin = async (req, res) => {
+    try {
+        const genres = await Genre.find({}).select('name description isActive createdAt');
+        res.json(genres);
+    } catch (error) {
+        res.status(500).json({ error: 'Failed to fetch genres' });
+    }
+};
+
+// Restore deleted genre
+exports.restoreGenre = async (req, res) => {
+    try {
+        const genre = await Genre.findById(req.params.id);
+        if (!genre) {
+            return res.status(404).json({ error: 'Genre not found' });
+        }
+
+        genre.isActive = true;
+        await genre.save();
+
+        res.json({
+            message: 'Genre restored successfully',
+            genre: { id: genre._id, name: genre.name, isActive: genre.isActive }
+        });
+    } catch (error) {
+        res.status(500).json({ error: 'Failed to restore genre' });
+    }
+};
+
+// Permanent delete genre (cannot be restored)
+exports.permanentDeleteGenre = async (req, res) => {
+    try {
+        const genre = await Genre.findById(req.params.id);
+        if (!genre) {
+            return res.status(404).json({ error: 'Genre not found' });
+        }
+
+        // Permanently remove the genre from database
+        await Genre.findByIdAndDelete(req.params.id);
+
+        res.json({ 
+            message: 'Genre permanently deleted successfully',
+            genre: { id: genre._id, name: genre.name }
+        });
+    } catch (error) {
+        res.status(500).json({ error: 'Failed to permanently delete genre' });
     }
 }; 
